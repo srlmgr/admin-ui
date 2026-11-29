@@ -12,8 +12,8 @@ importers:
         specifier: ^6.3.4
         version: 6.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@buf/srlmgr_api.bufbuild_es':
-        specifier: 2.17.0-20261114174436-0078474ff33c.1
-        version: 2.17.0-20261114174436-0078474ff33c.1(@bufbuild/protobuf@2.17.0)
+        specifier: 2.17.0-20261117070631-7a098f389c8e.1
+        version: 2.17.0-20261117070631-7a098f389c8e.1(@bufbuild/protobuf@2.17.0)
       '@bufbuild/protobuf':
         specifier: ^2.17.0
         version: 2.17.0
@@ -215,8 +215,8 @@ packages:
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
 
-  '@buf/srlmgr_api.bufbuild_es@2.17.0-20261114174436-0078474ff33c.1':
-    resolution: {tarball: https://buf.build/gen/npm/v1/@buf/srlmgr_api.bufbuild_es/-/srlmgr_api.bufbuild_es-2.17.0-20261114174436-0078474ff33c.1.tgz}
+  '@buf/srlmgr_api.bufbuild_es@2.17.0-20261117070631-7a098f389c8e.1':
+    resolution: {tarball: https://buf.build/gen/npm/v1/@buf/srlmgr_api.bufbuild_es/-/srlmgr_api.bufbuild_es-2.17.0-20261117070631-7a098f389c8e.1.tgz}
     peerDependencies:
       '@bufbuild/protobuf': ^2.17.0
 
@@ -1916,7 +1916,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@buf/srlmgr_api.bufbuild_es@2.17.0-20261114174436-0078474ff33c.1(@bufbuild/protobuf@2.17.0)':
+  '@buf/srlmgr_api.bufbuild_es@2.17.0-20261117070631-7a098f389c8e.1(@bufbuild/protobuf@2.17.0)':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
 
