@@ -1,5 +1,8 @@
 import { getPreprocessPreview, resolveMappings } from "@/api/events";
-import { ResultEntrySchema } from "@buf/srlmgr_api.bufbuild_es/backend/common/v1/common_pb";
+import {
+	ResultEntrySchema,
+	ResultEntryState,
+} from "@buf/srlmgr_api.bufbuild_es/backend/common/v1/common_pb";
 import {
 	SourceEntityType,
 	UnresolvedMappingSchema,
@@ -177,6 +180,51 @@ describe("unresolved mapping diagnostics", () => {
 				disconnect() {}
 			},
 		});
+	});
+
+	it("marks ignored result rows with a dedicated CSS class", async () => {
+		vi.mocked(getPreprocessPreview).mockResolvedValue({
+			$typeName: "backend.import.v1.GetPreprocessPreviewResponse",
+			rows: [
+				create(ResultEntrySchema, {
+					id: 300,
+					rawDriverName: "Ignored driver",
+					state: ResultEntryState.IGNORE,
+				}),
+				create(ResultEntrySchema, {
+					id: 301,
+					rawDriverName: "Normal driver",
+					state: ResultEntryState.NORMAL,
+				}),
+			],
+			unresolvedMappings: [],
+		});
+		render(
+			<MemoryRouter
+				initialEntries={["/seasons/1/events/2/races/3/grids/4"]}
+			>
+				<Routes>
+					<Route
+						path="/seasons/:seasonId/events/:eventId/races/:raceId/grids/:gridId"
+						element={<GridPage />}
+					/>
+				</Routes>
+			</MemoryRouter>,
+		);
+
+		const ignoredDriver = await screen.findByText("Ignored driver");
+		expect(
+			ignoredDriver.closest("tr")?.classList.contains(
+				"grid-row-state-ignore",
+			),
+		).toBe(true);
+
+		const normalDriver = screen.getByText("Normal driver");
+		expect(
+			normalDriver.closest("tr")?.classList.contains(
+				"grid-row-state-ignore",
+			),
+		).toBe(false);
 	});
 
 	it("shows every diagnostic sorted by result index on load and after validation", async () => {

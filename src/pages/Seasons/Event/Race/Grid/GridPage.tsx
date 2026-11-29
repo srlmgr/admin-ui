@@ -1,5 +1,6 @@
 import {
 	applyRaceGridResultEdits,
+	deleteResultEntry,
 	getPreprocessPreview,
 	listRaceGrids,
 	listRaces,
@@ -264,13 +265,7 @@ export function GridPage() {
 
 			setDeletingRowId(row.id);
 			try {
-				const remainingRows = results.filter(
-					(item) => item.id !== row.id,
-				);
-				await applyRaceGridResultEdits({
-					gridId,
-					editedRows: remainingRows,
-				});
+				await deleteResultEntry(row.id);
 				void message.success("Result row deleted");
 				await refreshPreview();
 			} catch (error) {
@@ -281,7 +276,7 @@ export function GridPage() {
 				setDeletingRowId(null);
 			}
 		},
-		[gridId, isValidGridId, refreshPreview, results],
+		[isValidGridId, refreshPreview],
 	);
 
 	const handleEditRow = useCallback((row: ResultEntry) => {
@@ -689,9 +684,11 @@ export function GridPage() {
 					size="small"
 					rowKey={(row) => row.id}
 					rowClassName={(row) =>
-						row.state !== ResultEntryState.NORMAL
-							? "grid-row-state-warning"
-							: ""
+						row.state === ResultEntryState.IGNORE
+							? "grid-row-state-ignore"
+							: row.state !== ResultEntryState.NORMAL
+								? "grid-row-state-warning"
+								: ""
 					}
 					loading={isLoading}
 					dataSource={results}

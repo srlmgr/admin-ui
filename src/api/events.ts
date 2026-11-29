@@ -80,6 +80,10 @@ export async function deleteRaceGrid(raceGridId: number): Promise<void> {
 	await getCommandClient().deleteRaceGrid({ raceGridId });
 }
 
+export async function deleteResultEntry(resultEntryId: number): Promise<void> {
+	await getCommandClient().deleteResultEntry({ resultEntryId });
+}
+
 export async function updateRaceName(input: {
 	race: Race;
 	eventId: number;
