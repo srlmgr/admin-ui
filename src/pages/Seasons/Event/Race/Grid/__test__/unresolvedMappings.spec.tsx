@@ -227,6 +227,41 @@ describe("unresolved mapping diagnostics", () => {
 		).toBe(false);
 	});
 
+	it("shows DNF rows as DNF with a warning state", async () => {
+		vi.mocked(getPreprocessPreview).mockResolvedValue({
+			$typeName: "backend.import.v1.GetPreprocessPreviewResponse",
+			rows: [
+				create(ResultEntrySchema, {
+					id: 302,
+					rawDriverName: "DNF driver",
+					finishingPosition: 0,
+					state: ResultEntryState.DNF,
+				}),
+			],
+			unresolvedMappings: [],
+		});
+		render(
+			<MemoryRouter
+				initialEntries={["/seasons/1/events/2/races/3/grids/4"]}
+			>
+				<Routes>
+					<Route
+						path="/seasons/:seasonId/events/:eventId/races/:raceId/grids/:gridId"
+						element={<GridPage />}
+					/>
+				</Routes>
+			</MemoryRouter>,
+		);
+
+		const dnfDriver = await screen.findByText("DNF driver");
+		expect(dnfDriver.closest("tr")?.classList.contains(
+			"grid-row-state-warning",
+		)).toBe(true);
+		expect(
+			within(dnfDriver.closest("tr")!).getAllByText("DNF").length,
+		).toBe(2);
+	});
+
 	it("shows every diagnostic sorted by result index on load and after validation", async () => {
 		const diagnostics = [
 			mapping({

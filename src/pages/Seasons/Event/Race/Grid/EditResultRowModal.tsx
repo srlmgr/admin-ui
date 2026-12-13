@@ -40,12 +40,32 @@ type EditResultRowModalProps = {
 	onSubmit: (updatedRow: ResultEntry) => Promise<void>;
 };
 
+function formatStateLabel(state: ResultEntry["state"]): string {
+	switch (state) {
+		case ResultEntryState.MAPPING_ERROR:
+			return "Mapping error";
+		case ResultEntryState.NORMAL:
+			return "Normal";
+		case ResultEntryState.DQ:
+			return "DQ";
+		case ResultEntryState.IGNORE:
+			return "Ignore";
+		case ResultEntryState.DNF:
+			return "DNF";
+		default:
+			return "Unspecified";
+	}
+}
+
 const stateOptions = Object.entries(ResultEntryState)
 	.filter((entry) => typeof entry[1] === "number")
-	.map(([label, value]) => ({
-		label,
-		value: value as ResultEntry["state"],
-	}));
+	.map(([, value]) => {
+		const state = value as ResultEntry["state"];
+		return {
+			label: formatStateLabel(state),
+			value: state,
+		};
+	});
 
 export function EditResultRowModal({
 	open,

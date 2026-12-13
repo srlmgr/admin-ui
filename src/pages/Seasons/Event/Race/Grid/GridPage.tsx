@@ -76,6 +76,23 @@ function formatDurationFromMs(value: number): string {
 	return `${mm}:${ss}.${sss}`;
 }
 
+function formatResultEntryState(state: ResultEntry["state"]): string {
+	switch (state) {
+		case ResultEntryState.MAPPING_ERROR:
+			return "Mapping error";
+		case ResultEntryState.NORMAL:
+			return "Normal";
+		case ResultEntryState.DQ:
+			return "DQ";
+		case ResultEntryState.IGNORE:
+			return "Ignore";
+		case ResultEntryState.DNF:
+			return "DNF";
+		default:
+			return "Unspecified";
+	}
+}
+
 export function GridPage() {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -353,6 +370,8 @@ export function GridPage() {
 				sorter: (a: ResultEntry, b: ResultEntry) =>
 					compareNumber(a, b, (row) => row.finishingPosition),
 				defaultSortOrder: "ascend" as const,
+				render: (value: number, row: ResultEntry) =>
+					row.state === ResultEntryState.DNF ? "DNF" : value,
 				// width: 20,
 			},
 			{
@@ -443,15 +462,15 @@ export function GridPage() {
 				// width: 96,
 				render: (value: number) => formatDurationFromMs(value),
 			},
-			// {
-			// 	title: "State",
-			// 	dataIndex: "state",
-			// 	key: "state",
-			// 	align: "right" as const,
-			// 	// width: 102,
-			// 	render: (state: ResultEntry["state"]) =>
-			// 		ResultEntryState[state] ?? String(state),
-			// },
+			{
+				title: "State",
+				dataIndex: "state",
+				key: "state",
+				align: "left" as const,
+				width: 110,
+				render: (state: ResultEntry["state"]) =>
+					formatResultEntryState(state),
+			},
 			{
 				title: "Admin Notes",
 				dataIndex: "adminNotes",
