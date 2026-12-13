@@ -1,6 +1,7 @@
 import { getPreprocessPreview, resolveMappings } from "@/api/events";
 import {
 	ResultEntrySchema,
+	ResultEntrySimulationState,
 	ResultEntryState,
 } from "@buf/srlmgr_api.bufbuild_es/backend/common/v1/common_pb";
 import {
@@ -260,6 +261,36 @@ describe("unresolved mapping diagnostics", () => {
 		expect(
 			within(dnfDriver.closest("tr")!).getAllByText("DNF").length,
 		).toBe(2);
+	});
+
+	it("shows the simulation state in the result table", async () => {
+		vi.mocked(getPreprocessPreview).mockResolvedValue({
+			$typeName: "backend.import.v1.GetPreprocessPreviewResponse",
+			rows: [
+				create(ResultEntrySchema, {
+					id: 303,
+					rawDriverName: "DNS driver",
+					simulationState: ResultEntrySimulationState.DNS,
+				}),
+			],
+			unresolvedMappings: [],
+		});
+		render(
+			<MemoryRouter
+				initialEntries={["/seasons/1/events/2/races/3/grids/4"]}
+			>
+				<Routes>
+					<Route
+						path="/seasons/:seasonId/events/:eventId/races/:raceId/grids/:gridId"
+						element={<GridPage />}
+					/>
+				</Routes>
+			</MemoryRouter>,
+		);
+
+		expect((await screen.findAllByText("Simulation State")).length).toBeGreaterThan(0);
+		const dnsDriver = await screen.findByText("DNS driver");
+		expect(within(dnsDriver.closest("tr")!).getByText("DNS")).toBeTruthy();
 	});
 
 	it("shows every diagnostic sorted by result index on load and after validation", async () => {
