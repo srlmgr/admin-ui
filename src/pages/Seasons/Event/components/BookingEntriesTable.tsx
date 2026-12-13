@@ -1,4 +1,5 @@
 import { getBookingEntries, type BookingEntriesScope } from "@/api/bookings";
+import { getBookingSourceTypeLabel } from "@/pages/Seasons/Event/components/bookingSourceType";
 import {
 	BookingSourceType,
 	BookingTargetType,
@@ -54,12 +55,6 @@ function getEnumFilters<TEnum extends Record<string, string | number>>(
 function getBookingTargetTypeLabel(value: BookingTargetType): string {
 	return BookingTargetType[value]
 		? formatEnumLabel(BookingTargetType[value])
-		: String(value);
-}
-
-function getBookingSourceTypeLabel(value: BookingSourceType): string {
-	return BookingSourceType[value]
-		? formatEnumLabel(BookingSourceType[value])
 		: String(value);
 }
 
