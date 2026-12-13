@@ -25,6 +25,7 @@ import {
 import {
 	ImportFormat,
 	ResultEntryState,
+	ResultEntrySimulationState,
 	type BookingEntry,
 	type ResultEntry,
 } from "@buf/srlmgr_api.bufbuild_es/backend/common/v1/common_pb";
@@ -88,6 +89,23 @@ function formatResultEntryState(state: ResultEntry["state"]): string {
 			return "Ignore";
 		case ResultEntryState.DNF:
 			return "DNF";
+		default:
+			return "Unspecified";
+	}
+}
+
+function formatResultEntrySimulationState(
+	state: ResultEntry["simulationState"],
+): string {
+	switch (state) {
+		case ResultEntrySimulationState.FINISHED:
+			return "Finished";
+		case ResultEntrySimulationState.DNF:
+			return "DNF";
+		case ResultEntrySimulationState.DQ:
+			return "DQ";
+		case ResultEntrySimulationState.DNS:
+			return "DNS";
 		default:
 			return "Unspecified";
 	}
@@ -470,6 +488,15 @@ export function GridPage() {
 				width: 110,
 				render: (state: ResultEntry["state"]) =>
 					formatResultEntryState(state),
+			},
+			{
+				title: "Simulation State",
+				dataIndex: "simulationState",
+				key: "simulationState",
+				align: "left" as const,
+				width: 140,
+				render: (state: ResultEntry["simulationState"]) =>
+					formatResultEntrySimulationState(state),
 			},
 			{
 				title: "Admin Notes",

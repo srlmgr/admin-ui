@@ -1,5 +1,6 @@
 import {
 	ResultEntryState,
+	ResultEntrySimulationState,
 	type ResultEntry,
 } from "@buf/srlmgr_api.bufbuild_es/backend/common/v1/common_pb";
 import {
@@ -26,6 +27,7 @@ type EditResultRowFormValues = {
 	offtracks: number;
 	totalTimeMs: number;
 	state: ResultEntry["state"];
+	simulationState: ResultEntry["simulationState"];
 	adminNotes: string;
 	rawTeamName: string;
 	rawCarName: string;
@@ -67,6 +69,33 @@ const stateOptions = Object.entries(ResultEntryState)
 		};
 	});
 
+function formatSimulationStateLabel(
+	state: ResultEntry["simulationState"],
+): string {
+	switch (state) {
+		case ResultEntrySimulationState.FINISHED:
+			return "Finished";
+		case ResultEntrySimulationState.DNF:
+			return "DNF";
+		case ResultEntrySimulationState.DQ:
+			return "DQ";
+		case ResultEntrySimulationState.DNS:
+			return "DNS";
+		default:
+			return "Unspecified";
+	}
+}
+
+const simulationStateOptions = Object.entries(ResultEntrySimulationState)
+	.filter((entry) => typeof entry[1] === "number")
+	.map(([, value]) => {
+		const state = value as ResultEntry["simulationState"];
+		return {
+			label: formatSimulationStateLabel(state),
+			value: state,
+		};
+	});
+
 export function EditResultRowModal({
 	open,
 	row,
@@ -93,6 +122,7 @@ export function EditResultRowModal({
 			offtracks: row.offtracks,
 			totalTimeMs: row.totalTimeMs,
 			state: row.state,
+			simulationState: row.simulationState,
 			adminNotes: row.adminNotes,
 			rawTeamName: row.rawTeamName,
 			rawCarName: row.rawCarName,
@@ -185,19 +215,27 @@ export function EditResultRowModal({
 				</Row>
 
 				<Row gutter={8}>
-					<Col span={6}>
+					<Col span={4}>
 						<Form.Item label="Inc" name="incidents">
 							<InputNumber min={0} style={{ width: "100%" }} />
 						</Form.Item>
 					</Col>
-					<Col span={6}>
+					<Col span={4}>
 						<Form.Item label="Offtracks" name="offtracks">
 							<InputNumber min={0} style={{ width: "100%" }} />
 						</Form.Item>
 					</Col>
-					<Col span={6}>
+					<Col span={4}>
 						<Form.Item label="State" name="state">
 							<Select options={stateOptions} />
+						</Form.Item>
+					</Col>
+					<Col span={6}>
+						<Form.Item
+							label="Simulation State"
+							name="simulationState"
+						>
+							<Select options={simulationStateOptions} />
 						</Form.Item>
 					</Col>
 					<Col span={6}>
