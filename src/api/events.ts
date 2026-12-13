@@ -84,6 +84,22 @@ export async function deleteResultEntry(resultEntryId: number): Promise<void> {
 	await getCommandClient().deleteResultEntry({ resultEntryId });
 }
 
+export async function updateResultEntry(resultEntry: ResultEntry): Promise<void> {
+	await getCommandClient().updateResultEntry({
+		resultEntryId: resultEntry.id,
+		raceGridId: resultEntry.raceGridId,
+		driverId: resultEntry.driverId,
+		carModelVariantId: resultEntry.carModelVariantId,
+		finishingPosition: resultEntry.finishingPosition,
+		completedLaps: resultEntry.completedLaps,
+		fastestLapTimeMs: resultEntry.fastestLapTimeMs,
+		incidents: resultEntry.incidents,
+		state: resultEntry.state,
+		adminNotes: resultEntry.adminNotes,
+		simulationState: resultEntry.simulationState,
+	});
+}
+
 export async function updateRaceName(input: {
 	race: Race;
 	eventId: number;
