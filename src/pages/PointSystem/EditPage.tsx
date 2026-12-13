@@ -56,6 +56,7 @@ type PolicyType =
 	| "leastIncidents"
 	| "fastestLap"
 	| "topNFinisher"
+	| "finishedRaceBonuses"
 	| "incidentsExceeded"
 	| "offtracksExceeded"
 	| "stewardPenalty";
@@ -81,12 +82,18 @@ type DraftOfftrackRule = {
 	applyHeuristic: boolean;
 };
 
+type DraftFinishedRaceBonus = {
+	id: string;
+	points: number;
+};
+
 type DraftPolicy = {
 	id: string;
 	type: PolicyType;
 	tables: DraftTable[];
 	rules: DraftThresholdRule[];
 	offtrackRules: DraftOfftrackRule[];
+	finishedRaceBonuses: DraftFinishedRaceBonus[];
 	stewardAffectsSkipResult: boolean;
 };
 
@@ -131,9 +138,18 @@ function emptyOfftrackRule(): DraftOfftrackRule {
 	};
 }
 
+function emptyFinishedRaceBonus(): DraftFinishedRaceBonus {
+	return {
+		id: createId(),
+		points: 0,
+	};
+}
+
 function createPolicy(type: PolicyType = "finishPos"): DraftPolicy {
 	const usesThresholdRules =
-		type === "incidentsExceeded" || type === "offtracksExceeded";
+		type === "incidentsExceeded" ||
+		type === "offtracksExceeded" ||
+		type === "finishedRaceBonuses";
 
 	return {
 		id: createId(),
@@ -142,6 +158,8 @@ function createPolicy(type: PolicyType = "finishPos"): DraftPolicy {
 		rules: type === "incidentsExceeded" ? [emptyThresholdRule()] : [],
 		offtrackRules:
 			type === "offtracksExceeded" ? [emptyOfftrackRule()] : [],
+		finishedRaceBonuses:
+			type === "finishedRaceBonuses" ? [emptyFinishedRaceBonus()] : [],
 		stewardAffectsSkipResult: false,
 	};
 }
@@ -189,6 +207,8 @@ function policyTypeFromConfig(
 			return "incidentsExceeded";
 		case "offtracksExceeded":
 			return "offtracksExceeded";
+		case "finishedRaceBonuses":
+			return "finishedRaceBonuses";
 		default:
 			switch (policy.name) {
 				case PointPolicy.FINISH_POS:
@@ -207,6 +227,8 @@ function policyTypeFromConfig(
 					return "offtracksExceeded";
 				case PointPolicy.STEWARD_PENALTY:
 					return "stewardPenalty";
+				case PointPolicy.FINISHED_RACE:
+					return "finishedRaceBonuses";
 				default:
 					return "finishPos";
 			}
@@ -248,6 +270,7 @@ function raceSettingsToDraft(source: PointRaceSettings[]): DraftRaceSetting[] {
 													rule.affectsSkipCalc,
 											})),
 								offtrackRules: [],
+								finishedRaceBonuses: [],
 								stewardAffectsSkipResult: false,
 							};
 						}
@@ -278,6 +301,30 @@ function raceSettingsToDraft(source: PointRaceSettings[]): DraftRaceSetting[] {
 												applyHeuristic:
 													rule.applyHeuristic,
 											})),
+								finishedRaceBonuses: [],
+								stewardAffectsSkipResult: false,
+							};
+						}
+
+						if (type === "finishedRaceBonuses") {
+							const bonuses =
+								policy.config.case === "finishedRaceBonuses"
+									? policy.config.value.bonuses
+									: [];
+
+							return {
+								id: createId(),
+								type,
+								tables: [],
+								rules: [],
+								offtrackRules: [],
+								finishedRaceBonuses:
+									bonuses.length === 0
+										? [emptyFinishedRaceBonus()]
+										: bonuses.map((bonus) => ({
+												id: createId(),
+												points: bonus.points,
+											})),
 								stewardAffectsSkipResult: false,
 							};
 						}
@@ -293,6 +340,7 @@ function raceSettingsToDraft(source: PointRaceSettings[]): DraftRaceSetting[] {
 								tables: [],
 								rules: [],
 								offtrackRules: [],
+								finishedRaceBonuses: [],
 								stewardAffectsSkipResult:
 									config.value?.affectsSkipCalc ?? false,
 							};
@@ -317,6 +365,7 @@ function raceSettingsToDraft(source: PointRaceSettings[]): DraftRaceSetting[] {
 										})),
 							rules: [],
 							offtrackRules: [],
+							finishedRaceBonuses: [],
 							stewardAffectsSkipResult: false,
 						};
 					}),
@@ -335,6 +384,8 @@ function policyTypeToEnum(type: PolicyType): PointPolicy {
 			return PointPolicy.FASTEST_LAP;
 		case "topNFinisher":
 			return PointPolicy.TOP_N_FINISHER;
+		case "finishedRaceBonuses":
+			return PointPolicy.FINISHED_RACE;
 		case "incidentsExceeded":
 			return PointPolicy.INCIDENTS_EXCEEDED;
 		case "offtracksExceeded":
@@ -348,6 +399,20 @@ function toPointRaceSettings(draft: DraftRaceSetting[]): PointRaceSettings[] {
 	return draft.map((setting) => ({
 		name: setting.name.trim(),
 		policies: setting.policies.map((policy) => {
+			if (policy.type === "finishedRaceBonuses") {
+				return {
+					name: policyTypeToEnum(policy.type),
+					config: {
+						case: "finishedRaceBonuses" as const,
+						value: {
+							bonuses: policy.finishedRaceBonuses.map((bonus) => ({
+								points: bonus.points,
+							})),
+						},
+					},
+				};
+			}
+
 			if (policy.type === "incidentsExceeded") {
 				return {
 					name: policyTypeToEnum(policy.type),
@@ -415,6 +480,7 @@ const policyOptions: Array<{ value: PolicyType; label: string }> = [
 	{ value: "leastIncidents", label: "Least Incidents" },
 	{ value: "fastestLap", label: "Fastest Lap" },
 	{ value: "topNFinisher", label: "Top N Finisher" },
+	{ value: "finishedRaceBonuses", label: "Finished Race Bonuses" },
 	{ value: "incidentsExceeded", label: "Incidents Exceeded" },
 	{ value: "offtracksExceeded", label: "Offtracks Exceeded" },
 	{ value: "stewardPenalty", label: "Steward Penalty" },
@@ -423,7 +489,10 @@ const policyOptions: Array<{ value: PolicyType; label: string }> = [
 const policyInputWidths: Record<
 	Exclude<
 		PolicyType,
-		"incidentsExceeded" | "offtracksExceeded" | "stewardPenalty"
+		| "finishedRaceBonuses"
+		| "incidentsExceeded"
+		| "offtracksExceeded"
+		| "stewardPenalty"
 	>,
 	number
 > = {
@@ -436,6 +505,7 @@ const policyInputWidths: Record<
 
 function getPolicyInputWidth(type: PolicyType): number | undefined {
 	if (
+		type === "finishedRaceBonuses" ||
 		type === "incidentsExceeded" ||
 		type === "offtracksExceeded" ||
 		type === "stewardPenalty"
@@ -658,6 +728,7 @@ export function PointSystemEditPage() {
 							tables:
 								type === "incidentsExceeded" ||
 								type === "offtracksExceeded" ||
+								type === "finishedRaceBonuses" ||
 								type === "stewardPenalty"
 									? []
 									: policy.tables.length > 0
@@ -674,6 +745,12 @@ export function PointSystemEditPage() {
 									? policy.offtrackRules.length > 0
 										? policy.offtrackRules
 										: [emptyOfftrackRule()]
+									: [],
+							finishedRaceBonuses:
+								type === "finishedRaceBonuses"
+									? policy.finishedRaceBonuses.length > 0
+										? policy.finishedRaceBonuses
+										: [emptyFinishedRaceBonus()]
 									: [],
 						};
 					}),
@@ -928,6 +1005,88 @@ export function PointSystemEditPage() {
 												policy.offtrackRules.filter(
 													(rule) =>
 														rule.id !== ruleId,
+												),
+										}
+									: policy,
+							),
+						}
+					: setting,
+			),
+		);
+	};
+
+	const addFinishedRaceBonus = (settingId: string, policyId: string) => {
+		setRaceSettings((current) =>
+			current.map((setting) =>
+				setting.id === settingId
+					? {
+							...setting,
+							policies: setting.policies.map((policy) =>
+								policy.id === policyId
+									? {
+											...policy,
+											finishedRaceBonuses: [
+												...policy.finishedRaceBonuses,
+												emptyFinishedRaceBonus(),
+											],
+										}
+									: policy,
+							),
+						}
+					: setting,
+			),
+		);
+	};
+
+	const updateFinishedRaceBonus = (
+		settingId: string,
+		policyId: string,
+		bonusId: string,
+		points: number,
+	) => {
+		setRaceSettings((current) =>
+			current.map((setting) =>
+				setting.id === settingId
+					? {
+							...setting,
+							policies: setting.policies.map((policy) =>
+								policy.id === policyId
+									? {
+											...policy,
+											finishedRaceBonuses:
+												policy.finishedRaceBonuses.map(
+													(bonus) =>
+														bonus.id === bonusId
+															? { ...bonus, points }
+															: bonus,
+												),
+										}
+									: policy,
+							),
+						}
+					: setting,
+			),
+		);
+	};
+
+	const removeFinishedRaceBonus = (
+		settingId: string,
+		policyId: string,
+		bonusId: string,
+	) => {
+		setRaceSettings((current) =>
+			current.map((setting) =>
+				setting.id === settingId
+					? {
+							...setting,
+							policies: setting.policies.map((policy) =>
+								policy.id === policyId
+									? {
+											...policy,
+											finishedRaceBonuses:
+												policy.finishedRaceBonuses.filter(
+													(bonus) =>
+														bonus.id !== bonusId,
 												),
 										}
 									: policy,
@@ -1479,6 +1638,87 @@ export function PointSystemEditPage() {
 																}
 															>
 																Add Rule
+															</Button>
+														</Space>
+													) : policy.type ===
+													  "finishedRaceBonuses" ? (
+														<Space
+															orientation="vertical"
+															size={8}
+															style={{
+																width: "100%",
+															}}
+														>
+															{policy.finishedRaceBonuses.map(
+																(bonus) => (
+																	<Space
+																		key={
+																			bonus.id
+																		}
+																		align="baseline"
+																		wrap
+																		style={{
+																			width: "100%",
+																		}}
+																	>
+																		<Text
+																			style={{
+																				minWidth: 80,
+																			}}
+																		>
+																			Bonus
+																			points
+																		</Text>
+																		<InputNumber
+																			precision={
+																				0
+																			}
+																			value={
+																				bonus.points
+																			}
+																			onChange={(
+																				value,
+																			) =>
+																				updateFinishedRaceBonus(
+																					setting.id,
+																					policy.id,
+																					bonus.id,
+																					value ??
+																					0,
+																				)
+																			}
+																		/>
+																		<Button
+																			type="text"
+																			danger
+																			icon={
+																				<DeleteOutlined />
+																			}
+																			onClick={() =>
+																				removeFinishedRaceBonus(
+																					setting.id,
+																					policy.id,
+																					bonus.id,
+																				)
+																			}
+																		/>
+																	</Space>
+																),
+															)}
+
+															<Button
+																type="dashed"
+																icon={
+																	<PlusOutlined />
+																}
+																onClick={() =>
+																	addFinishedRaceBonus(
+																		setting.id,
+																		policy.id,
+																	)
+																}
+															>
+																Add Bonus
 															</Button>
 														</Space>
 													) : policy.type ===
